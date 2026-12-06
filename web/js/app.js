@@ -129,8 +129,34 @@ loginForm.addEventListener("submit", function (event) {
       if (result.ok) {
         localStorage.setItem(TOKEN_KEY, result.body.access_token);
         showMessage("Logged in as " + email);
+        loadMyBookings();
       } else {
         showMessage(detailText(result.body, "Login failed"));
+      }
+    })
+    .catch(function () {
+      showMessage("Could not reach SeatDesk");
+    });
+});
+
+// ---------- Register ----------
+
+document.getElementById("register-btn").addEventListener("click", function () {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  if (email === "" || password.length < 8) {
+    showMessage("Enter an email and a password of at least 8 characters");
+    return;
+  }
+  // The name is taken from the part of the email before the @.
+  apiRegister(email, password, email.split("@")[0])
+    .then(function (result) {
+      if (result.status === 201) {
+        localStorage.setItem(TOKEN_KEY, result.body.access_token);
+        showMessage("Registered and logged in as " + email);
+        loadMyBookings();
+      } else {
+        showMessage(detailText(result.body, "Registration failed"));
       }
     })
     .catch(function () {
@@ -160,9 +186,130 @@ tripList.addEventListener("click", function (event) {
         showMessage(
           "Seat held: booking #" + result.body.id + ", INR " + result.body.amount_inr
         );
+        loadMyBookings();
         return loadTrips(lastQuery, false);
       }
       showMessage(detailText(result.body, "Booking failed"));
+    })
+    .catch(function () {
+      showMessage("Could not reach SeatDesk");
+    });
+});
+// ---------- My bookings: pay and cancel ----------
+
+const myBookings = document.getElementById("my-bookings");
+
+function renderMyBookings(items) {
+  myBookings.textContent = "";
+  if (items.length === 0) {
+    const none = document.createElement("p");
+    none.className = "empty-note";
+    none.textContent = "No bookings yet";
+    myBookings.appendChild(none);
+    return;
+  }
+
+  // Newest first.
+  items.slice().reverse().forEach(function (b) {
+    const row = document.createElement("div");
+    row.className = "booking-row";
+
+    const info = document.createElement("span");
+    info.className = "booking-info";
+    info.textContent =
+      "Booking #" + b.id + " - Trip " + b.trip_id + " - " + b.seats +
+      " seat(s) - INR " + b.amount_inr;
+    row.appendChild(info);
+
+    const badge = document.createElement("span");
+    badge.className = "status-badge status-" + b.status;
+    badge.textContent = b.status;
+    row.appendChild(badge);
+
+    if (b.status === "held") {
+      const pay = document.createElement("button");
+      pay.className = "pay-btn";
+      pay.setAttribute("data-booking-id", String(b.id));
+      pay.textContent = "Pay";
+      row.appendChild(pay);
+    }
+    if (b.status === "held" || b.status === "confirmed") {
+      const cancel = document.createElement("button");
+      cancel.className = "cancel-btn";
+      cancel.setAttribute("data-booking-id", String(b.id));
+      cancel.textContent = "Cancel";
+      row.appendChild(cancel);
+    }
+    myBookings.appendChild(row);
+  });
+}
+
+ // ---------- Logout ----------
+
+const logoutBtn = document.getElementById("logout-btn");
+
+// The Logout button is visible only while a token is stored.
+function updateLogoutButton() {
+  logoutBtn.hidden = !getToken();
+}
+
+logoutBtn.addEventListener("click", function () {
+  localStorage.removeItem(TOKEN_KEY);
+  document.getElementById("password").value = "";
+  showMessage("Logged out");
+  loadMyBookings();
+});
+
+
+// Never touches #message, so a success message written by a booking stays visible.
+function loadMyBookings() {
+  updateLogoutButton();
+  const token = getToken();
+  if (!token) {
+    myBookings.textContent = "Sign in to see your bookings";
+    return Promise.resolve();
+  }
+  return apiMyBookings(token)
+    .then(function (result) {
+      if (result.ok) {
+        renderMyBookings(result.body.items);
+      } else {
+        myBookings.textContent = "Sign in as a passenger to see your bookings";
+      }
+    })
+    .catch(function () {
+      myBookings.textContent = "Could not reach SeatDesk";
+    });
+}
+
+// One delegated listener for the Pay and Cancel buttons.
+myBookings.addEventListener("click", function (event) {
+  const target = event.target;
+  if (!target.classList) return;
+  const isPay = target.classList.contains("pay-btn");
+  const isCancel = target.classList.contains("cancel-btn");
+  if (!isPay && !isCancel) return;
+
+  const token = getToken();
+  if (!token) {
+    showMessage("Please log in first");
+    return;
+  }
+  const bookingId = target.getAttribute("data-booking-id");
+
+  apiBookingAction(bookingId, isPay ? "pay" : "cancel", token)
+    .then(function (result) {
+      if (result.ok && isPay) {
+        showMessage("Booking #" + bookingId + " paid and confirmed");
+      } else if (result.ok) {
+        showMessage(
+          "Booking #" + bookingId + " cancelled. Refund: INR " + result.body.refund_inr
+        );
+      } else {
+        showMessage(detailText(result.body, "Action failed"));
+      }
+      loadMyBookings();
+      loadTrips(lastQuery, false);
     })
     .catch(function () {
       showMessage("Could not reach SeatDesk");
@@ -172,3 +319,4 @@ tripList.addEventListener("click", function (event) {
 // ---------- Page load ----------
 
 runSearch();
+loadMyBookings();

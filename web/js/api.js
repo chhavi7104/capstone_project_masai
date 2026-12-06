@@ -30,3 +30,25 @@ function apiCreateBooking(tripId, token) {
     body: JSON.stringify({ trip_id: tripId, seats: 1 }),
   }).then(parseResponse);
 }
+
+function apiRegister(email, password, fullName) {
+  return fetch(API_BASE + "/auth/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email, password: password, full_name: fullName }),
+  }).then(parseResponse);
+}
+
+function apiMyBookings(token) {
+  return fetch(API_BASE + "/bookings?limit=50", {
+    headers: { Authorization: "Bearer " + token },
+  }).then(parseResponse);
+}
+
+// action is "pay" or "cancel"
+function apiBookingAction(bookingId, action, token) {
+  return fetch(API_BASE + "/bookings/" + bookingId + "/" + action, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token },
+  }).then(parseResponse);
+}

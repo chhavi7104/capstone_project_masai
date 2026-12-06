@@ -8,25 +8,54 @@
 </head>
 <body>
   <nav class="navbar">
-    <span class="brand">SeatDesk</span>
+    <span class="brand"><span class="brand-mark">S</span>SeatDesk</span>
     <form id="login-form" class="login-form">
       <input type="text" id="email" name="email" placeholder="Email" autocomplete="username" required>
       <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required>
-      <button type="submit">Sign in</button>
+      <button type="submit" class="btn-primary">Sign in</button>
+      <button type="button" id="register-btn" class="btn-ghost">Register</button>
+      <button type="button" id="logout-btn" class="btn-ghost" hidden>Logout</button>
     </form>
   </nav>
 
-  <main>
-    <form id="search-form" class="search-form">
-      <input type="text" id="origin" name="origin" placeholder="Origin">
-      <input type="text" id="destination" name="destination" placeholder="Destination">
-      <input type="text" id="max-fare" name="max-fare" placeholder="Max fare (INR)">
-      <button type="submit">Search</button>
-    </form>
+  <section class="hero">
+    <div class="hero-text">
+      <span class="eyebrow">Explore. Book. Travel.</span>
+      <h1>Discover Amazing <span class="accent">Places with Us</span></h1>
+      <p class="hero-sub">Find the best intercity bus trips, see live seat counts and hold your seat in one click.</p>
+    </div>
 
+    <form id="search-form" class="search-card">
+      <label class="field">
+        <span>From</span>
+        <input type="text" id="origin" name="origin" placeholder="Origin">
+      </label>
+      <label class="field">
+        <span>To</span>
+        <input type="text" id="destination" name="destination" placeholder="Destination">
+      </label>
+      <label class="field">
+        <span>Max fare</span>
+        <input type="text" id="max-fare" name="max-fare" placeholder="Max fare (INR)">
+      </label>
+      <button type="submit" class="btn-primary btn-search">Search</button>
+    </form>
+  </section>
+
+  <main>
     <p id="message"></p>
 
+    <section class="features">
+      <div class="feature"><span class="feature-icon">&#9889;</span><div><strong>Instant hold</strong><small>Reserve a seat in one click</small></div></div>
+      <div class="feature"><span class="feature-icon">&#128186;</span><div><strong>Live seat counts</strong><small>See what is really left</small></div></div>
+      <div class="feature"><span class="feature-icon">&#128274;</span><div><strong>Secure sign-in</strong><small>Protected with signed tokens</small></div></div>
+      <div class="feature"><span class="feature-icon">&#128176;</span><div><strong>Fair refunds</strong><small>Based on time to departure</small></div></div>
+    </section>
+
+    <h2 class="section-title">Upcoming trips</h2>
     <div id="trip-list"></div>
+     <h2 class="section-title">My bookings</h2>
+    <div id="my-bookings"></div>
   </main>
 
   <script src="js/api.js"></script>
