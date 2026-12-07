@@ -52,3 +52,7 @@ function apiBookingAction(bookingId, action, token) {
     headers: { Authorization: "Bearer " + token },
   }).then(parseResponse);
 }
+
+function apiGetTrip(tripId) {
+  return fetch(API_BASE + "/trips/" + tripId).then(parseResponse);
+}

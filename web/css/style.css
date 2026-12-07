@@ -309,6 +309,9 @@ main { max-width: 1120px; margin: 0 auto; padding: 0 1.25rem 3rem; }
 .cancel-btn { background: #fee8e8; color: #b42318; }
 .cancel-btn:hover { background: #fdd3d3; }
 
+#desk-clock { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.9rem; }
+.booking-note { flex-basis: 100%; color: var(--muted); font-size: 0.85rem; }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 640px) {
   .navbar { padding: 0.7rem 1rem; }

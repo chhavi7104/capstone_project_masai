@@ -199,6 +199,65 @@ tripList.addEventListener("click", function (event) {
 
 const myBookings = document.getElementById("my-bookings");
 
+// ---------- Time reference and refund preview ----------
+// The desk's fixed clock (same value as the server's DESK_NOW). Only used to
+// PREVIEW the refund; the server calculates the real refund when you cancel.
+const DESK_NOW = "2026-12-01 09:00:00";
+
+document.getElementById("desk-clock").textContent =
+  "Desk clock: " + DESK_NOW +
+  " | Refund if cancelled: 24h or more before departure 90%, 12h to 24h 50%, under 12h 0%";
+
+function hoursUntil(departureAt) {
+  const dep = new Date(departureAt.replace(" ", "T") + "Z");
+  const now = new Date(DESK_NOW.replace(" ", "T") + "Z");
+  return (dep - now) / 3600000;
+}
+
+function refundPreview(booking, hours) {
+  if (booking.status === "held") {
+    return { pct: 0, refund: 0 };
+  }
+  const pct = hours >= 24 ? 90 : hours >= 12 ? 50 : 0;
+  return { pct: pct, refund: Math.floor((booking.amount_inr * pct) / 100) };
+}
+
+// Trip departure times do not change, so each trip is fetched once.
+const tripCache = {};
+function getTripCached(tripId) {
+  if (!tripCache[tripId]) {
+    tripCache[tripId] = apiGetTrip(tripId).then(function (result) {
+      return result.ok ? result.body : null;
+    });
+  }
+  return tripCache[tripId];
+}
+
+function addRefundNote(row, booking) {
+  const note = document.createElement("small");
+  note.className = "booking-note";
+  note.textContent = "Checking departure time...";
+  row.appendChild(note);
+
+  getTripCached(booking.trip_id)
+    .then(function (trip) {
+      if (!trip) {
+        note.textContent = "";
+        return;
+      }
+      const hours = hoursUntil(trip.departure_at);
+      const preview = refundPreview(booking, hours);
+      const heldText = booking.status === "held" ? " (held, never charged)" : "";
+      note.textContent =
+        "Departs " + trip.departure_at + " - " + hours.toFixed(1) +
+        " h after the desk clock. Refund if cancelled now: INR " +
+        preview.refund + " (" + preview.pct + "%)" + heldText;
+    })
+    .catch(function () {
+      note.textContent = "";
+    });
+}
+
 function renderMyBookings(items) {
   myBookings.textContent = "";
   if (items.length === 0) {
@@ -239,6 +298,9 @@ function renderMyBookings(items) {
       cancel.setAttribute("data-booking-id", String(b.id));
       cancel.textContent = "Cancel";
       row.appendChild(cancel);
+    }
+     if (b.status === "held" || b.status === "confirmed") {
+      addRefundNote(row, b);
     }
     myBookings.appendChild(row);
   });
